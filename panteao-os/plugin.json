@@ -1,0 +1,13 @@
+{
+  "name": "panteao-os",
+  "displayName": "Panteão AdTech OS (7 Agentes & Product OS)",
+  "version": "1.1.0",
+  "description": "Ecossistema oficial dos 7 Agentes da AdTech OS liderados por Gaia (CEO & Orquestradora Suprema) com 15 Skills especializadas de Product OS, FinOps de Tokens e Automações.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "👑 Gaia [Orquestração]: Defina a esteira intersetorial, alocação de CAPEX e plano de entrega",
+    "🦉 Atena [Discovery]: Conduza o mapeamento de oportunidades e hipóteses para uma nova feature",
+    "🔨 Hefesto [Plan]: Crie o plano técnico spec-driven e o protótipo rápido com Design System",
+    "🌍 Atlas [FinOps]: Audite o consumo de dados e centralize o processamento via DuckDB/Python"
+  ]
+}

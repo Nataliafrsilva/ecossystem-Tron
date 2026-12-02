@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AdTech OS // PANTEÃO OS — TRON GRID</title>
+<style>
+  :root {
+    --bg: #030711;
+    --panel: rgba(7, 15, 30, 0.88);
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, 0.18);
+    --gold: #fbbf24;
+    --gold-dim: rgba(251, 191, 36, 0.18);
+    --green: #10b981;
+    --green-dim: rgba(16, 185, 129, 0.18);
+    --magenta: #e879f9;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(0, 240, 255, 0.28);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+      radial-gradient(circle at 50% 25%, rgba(0, 240, 255, 0.10), transparent 60%);
+    background-size: 38px 38px, 38px 38px, 100% 100%;
+  }
+  .mono { font-family: 'Consolas', 'Courier New', monospace; }
+
+  /* Header */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(3, 7, 17, 0.92);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .pulse-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cyan); box-shadow: 0 0 12px var(--cyan);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+  .brand h1 { font-size: 1rem; letter-spacing: 2px; color: var(--cyan); text-transform: uppercase; }
+  .brand span { font-size: .72rem; color: var(--muted); display: block; letter-spacing: 1px; }
+
+  .kpi-strip { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kpi {
+    border: 1px solid var(--border); background: var(--panel);
+    padding: 6px 12px; border-radius: 4px; font-size: .74rem;
+  }
+  .kpi strong { color: var(--green); font-size: .88rem; margin-left: 4px; }
+  .kpi.gold strong { color: var(--gold); }
+
+  /* Nav Tabs */
+  nav {
+    display: flex; gap: 8px; padding: 12px 24px;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.12);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent; color: var(--muted);
+    border: 1px solid rgba(100, 116, 139, 0.3);
+    padding: 8px 16px; border-radius: 4px; cursor: pointer;
+    font-size: .78rem; letter-spacing: 1.2px; text-transform: uppercase;
+    transition: all .2s ease; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+  .tab-btn.active {
+    color: #030711; background: var(--cyan); border-color: var(--cyan);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.45); font-weight: 700;
+  }
+
+  /* Main Layout */
+  .workspace {
+    display: grid; grid-template-columns: 1fr 370px;
+    gap: 18px; padding: 18px 24px; max-width: 1520px; margin: 0 auto;
+  }
+  @media (max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
+
+  .stage {
+    border: 1px solid var(--border); background: var(--panel);
+    border-radius: 6px; padding: 18px; min-height: 540px;
+    position: relative; box-shadow: inset 0 0 40px rgba(0, 240, 255, 0.04);
+  }
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stage-title {
+    font-size: .78rem; letter-spacing: 2px; color: var(--cyan);
+    text-transform: uppercase; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .stage-hint { color: var(--muted); font-size: .72rem; letter-spacing: .5px; text-transform: none; }
+
+  /* Neural Map */
+  .grid-map { position: relative; width: 100%; height: 480px; }
+  svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .flow-line {
+    stroke: var(--cyan); stroke-width: 1.5; stroke-opacity: 0.45;
+    stroke-dasharray: 6 6; animation: dash 18s linear infinite;
+  }
+  .flow-line.gold { stroke: var(--gold); stroke-opacity: 0.65; }
+  @keyframes dash { to { stroke-dashoffset: -400; } }
+
+  .node {
+    position: absolute; transform: translate(-50%, -50%);
+    background: rgba(5, 12, 26, 0.94); border: 1px solid var(--cyan);
+    border-radius: 6px; padding: 10px 14px; width: 175px; cursor: pointer;
+    transition: all .2s ease; box-shadow: 0 0 14px rgba(0, 240, 255, 0.14);
+  }
+  .node:hover, .node.selected {
+    transform: translate(-50%, -50%) scale(1.05);
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.5); z-index: 5;
+  }
+  .node.ceo {
+    border-color: var(--gold); width: 210px;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.28);
+  }
+  .node.ceo:hover, .node.ceo.selected { box-shadow: 0 0 34px rgba(251, 191, 36, 0.6); }
+  .node .tag { font-size: .65rem; letter-spacing: 1px; color: var(--cyan); text-transform: uppercase; }
+  .node.ceo .tag { color: var(--gold); }
+  .node h3 { font-size: .92rem; margin: 2px 0; color: #fff; }
+  .node p { font-size: .72rem; color: var(--muted); line-height: 1.3; }
+
+  /* Cards Grid (Skills / Pipelines) */
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    padding: 4px 10px; border-radius: 3px; font-size: .72rem; cursor: pointer;
+  }
+  .chip.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    border: 1px solid rgba(0, 240, 255, 0.22); background: rgba(4, 10, 22, 0.85);
+    border-radius: 5px; padding: 11px; cursor: pointer; transition: all .18s ease;
+  }
+  .card:hover, .card.selected {
+    border-color: var(--cyan); background: rgba(0, 240, 255, 0.08);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.2);
+  }
+  .card .cat { font-size: .62rem; text-transform: uppercase; letter-spacing: 1px; color: var(--magenta); }
+  .card .cat.fin { color: var(--green); }
+  .card .cat.strat { color: var(--gold); }
+  .card h4 { font-size: .84rem; margin: 4px 0; color: #fff; }
+  .card p { font-size: .71rem; color: var(--muted); line-height: 1.35; }
+
+  /* Pipeline Flow */
+  .pipe-row {
+    display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .pipe-step {
+    flex: 1; min-width: 150px; border: 1px solid var(--green);
+    background: rgba(16, 185, 129, 0.07); border-radius: 5px; padding: 12px; cursor: pointer;
+  }
+  .pipe-step:hover, .pipe-step.selected { box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+  .pipe-step .step-n { font-size: .66rem; color: var(--green); letter-spacing: 1px; }
+  .pipe-step h4 { font-size: .86rem; margin: 4px 0; color: #fff; }
+  .pipe-step p { font-size: .72rem; color: var(--muted); }
+
+  /* Inspector Panel */
+  aside.inspector {
+    border: 1px solid var(--border); background: var(--panel);
+    border-radius: 6px; padding: 18px; height: fit-content; position: sticky; top: 84px;
+  }
+  .insp-head {
+    border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+    padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .insp-head .badge {
+    display: inline-block; font-size: .65rem; padding: 2px 8px;
+    border-radius: 3px; background: var(--cyan-dim); color: var(--cyan);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .insp-head h2 { font-size: 1.08rem; color: #fff; }
+  .insp-block { margin-bottom: 12px; }
+  .insp-block label {
+    display: block; font-size: .66rem; color: var(--cyan);
+    text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 4px;
+  }
+  .insp-block p, .insp-block li { font-size: .78rem; color: var(--text); line-height: 1.45; }
+  .insp-block ul { padding-left: 16px; }
+  .path-box {
+    background: #010409; border: 1px solid rgba(0, 240, 255, 0.25);
+    padding: 8px 10px; border-radius: 4px; font-size: .7rem;
+    color: var(--green); word-break: break-all;
+  }
+
+  /* Guardrails Table */
+  table { width: 100%; border-collapse: collapse; font-size: .77rem; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid rgba(0, 240, 255, 0.14); text-align: left; }
+  th { color: var(--cyan); font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; }
+  tr:hover { background: rgba(0, 240, 255, 0.05); cursor: pointer; }
+  .pill {
+    display: inline-block; padding: 2px 6px; border-radius: 3px;
+    font-size: .66rem; font-weight: 600;
+  }
+  .pill.cyan { background: var(--cyan-dim); color: var(--cyan); }
+  .pill.gold { background: var(--gold-dim); color: var(--gold); }
+  .pill.green { background: var(--green-dim); color: var(--green); }
+
+  @media (max-width: 720px) {
+    .grid-map { height: auto; display: flex; flex-direction: column; gap: 10px; }
+    svg.links { display: none; }
+    .node { position: static; transform: none !important; width: 100% !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="pulse-dot"></div>
+    <div>
+      <h1>AdTech OS // PANTEÃO OS</h1>
+      <span class="mono">ARQUITETURA NEURAL &amp; FINOPS DE TOKENS — TRON GRID v1.1</span>
+    </div>
+  </div>
+  <div class="kpi-strip mono">
+    <div class="kpi">AGENTS.MD<strong>-56%</strong></div>
+    <div class="kpi">SKILLS BODY<strong>-21.8 KB</strong></div>
+    <div class="kpi">FRONTMATTER<strong>-27%</strong></div>
+    <div class="kpi gold">SKILLS ATIVAS<strong>23</strong></div>
+  </div>
+</header>
+
+<nav class="mono">
+  <button class="tab-btn active" onclick="switchTab('map', this)">01 // Mapa Neural (Panteão)</button>
+  <button class="tab-btn" onclick="switchTab('skills', this)">02 // Product OS (23 Skills)</button>
+  <button class="tab-btn" onclick="switchTab('finops', this)">03 // Motor FinOps &amp; Scripts</button>
+  <button class="tab-btn" onclick="switchTab('guardrails', this)">04 // Guardrails &amp; Modelos</button>
+</nav>
+
+<main class="workspace">
+  <section class="stage">
+    <!-- TAB 1: MAPA NEURAL -->
+    <div id="tab-map" class="section active">
+      <div class="stage-title mono">
+        <span>TOPOLOGIA DE ORQUESTRAÇÃO SUPREMA</span>
+        <span class="stage-hint">Clique em qualquer nó para inspecionar arquivos e regras</span>
+      </div>
+      <div class="grid-map" id="neural-map">
+        <svg class="links" viewBox="0 0 1000 480" preserveAspectRatio="none">
+          <!-- Gaia links -->
+          <line class="flow-line gold" x1="500" y1="90" x2="200" y2="230" />
+          <line class="flow-line gold" x1="500" y1="90" x2="500" y2="240" />
+          <line class="flow-line gold" x1="500" y1="90" x2="800" y2="230" />
+          <line class="flow-line gold" x1="500" y1="90" x2="200" y2="395" />
+          <line class="flow-line gold" x1="500" y1="90" x2="500" y2="395" />
+          <line class="flow-line gold" x1="500" y1="90" x2="800" y2="395" />
+          <!-- Cross links -->
+          <line class="flow-line" x1="200" y1="230" x2="500" y2="240" />
+          <line class="flow-line" x1="500" y1="240" x2="800" y2="230" />
+          <line class="flow-line" x1="200" y1="395" x2="500" y2="395" />
+          <line class="flow-line" x1="500" y1="395" x2="800" y2="230" />
+        </svg>
+
+        <div class="node ceo selected" style="left:50%; top:18%" onclick="inspect('gaia', this)">
+          <div class="tag mono">CEO // NÚCLEO CENTRAL</div>
+          <h3>👑 GAIA</h3>
+          <p>Orquestradora Suprema, CAPEX/OPEX, FinOps &amp; Go/No-Go</p>
+        </div>
+
+        <div class="node" style="left:20%; top:48%" onclick="inspect('atena', this)">
+          <div class="tag mono">PRODUTO // DISCOVERY</div>
+          <h3>🦉 ATENA</h3>
+          <p>Opportunity Tree, PRDs enxutos, MoSCoW &amp; QA</p>
+        </div>
+
+        <div class="node" style="left:50%; top:50%" onclick="inspect('dedalo', this)">
+          <div class="tag mono">UX/UI // DESIGN SYSTEM</div>
+          <h3>📐 DÉDALO</h3>
+          <p>Figma Cache, Tailwind Tokens &amp; Copy Mobile-First</p>
+        </div>
+
+        <div class="node" style="left:80%; top:48%" onclick="inspect('hefesto', this)">
+          <div class="tag mono">CTO // FULLSTACK</div>
+          <h3>🔨 HEFESTO</h3>
+          <p>Plan-First 80/20, Spec-Driven, Protótipos &amp; Git Push</p>
+        </div>
+
+        <div class="node" style="left:20%; top:82%" onclick="inspect('atlas', this)">
+          <div class="tag mono">DADOS // FINOPS</div>
+          <h3>🌍 ATLAS</h3>
+          <p>Scripts Anaconda, Parquet, DuckDB &amp; HubSpot Sync</p>
+        </div>
+
+        <div class="node" style="left:50%; top:82%" onclick="inspect('apolo', this)">
+          <div class="tag mono">BI // DATA SCIENCE</div>
+          <h3>☀️ APOLO</h3>
+          <p>Cohorts, Experimentação A/B &amp; Comportamento PME</p>
+        </div>
+
+        <div class="node" style="left:80%; top:82%" onclick="inspect('hermes', this)">
+          <div class="tag mono">GROWTH // COPY &amp; SEO</div>
+          <h3>🪽 HERMES</h3>
+          <p>Copy Antropológica, Réguas CRM &amp; Guardrail OOH Media Partner</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: 23 SKILLS -->
+    <div id="tab-skills" class="section">
+      <div class="stage-title mono">
+        <span>CATÁLOGO PRODUCT OS (CARREGAMENTO LAZY)</span>
+        <span class="stage-hint">0 tokens fixos de corpo até serem invocadas</span>
+      </div>
+      <div class="filter-bar mono">
+        <button class="chip active" onclick="filterSkills('all', this)">Todas (16 Prod/Tech)</button>
+        <button class="chip" onclick="filterSkills('strat', this)">Estratégia (Gaia)</button>
+        <button class="chip" onclick="filterSkills('disc', this)">Discovery (Atena)</button>
+        <button class="chip" onclick="filterSkills('data', this)">Dados (Apolo)</button>
+        <button class="chip" onclick="filterSkills('eng', this)">Eng &amp; UX (Hefesto/Dédalo)</button>
+      </div>
+      <div class="card-grid" id="skills-grid"></div>
+    </div>
+
+    <!-- TAB 3: MOTOR FINOPS & SCRIPTS -->
+    <div id="tab-finops" class="section">
+      <div class="stage-title mono">
+        <span>ESTEIRA DETERMINÍSTICA LOCAL-FIRST (ECONOMIA ~95% TOKENS)</span>
+        <span class="stage-hint">Scripts Python (Anaconda) + DuckDB CLI</span>
+      </div>
+
+      <div class="pipe-row">
+        <div class="pipe-step" onclick="inspect('hubspot_ingest', this)">
+          <div class="step-n mono">STEP 01 // INGESTÃO (0 TOKENS)</div>
+          <h4>📥 Export HubSpot / Raw</h4>
+          <p>CSV/XLSX/JSON semanal em <code>data/raw/</code> ou API via <code>hubspot_sync.py</code></p>
+        </div>
+        <div class="pipe-step" onclick="inspect('parquet_duck', this)">
+          <div class="step-n mono">STEP 02 // ANACONDA + DUCKDB</div>
+          <h4>🦆 Parquet &amp; Snapshot</h4>
+          <p><code>ingest_hubspot_export.py</code> gera <code>.parquet</code> + resumo de 20 linhas</p>
+        </div>
+        <div class="pipe-step" onclick="inspect('finops_audit', this)">
+          <div class="step-n mono">STEP 03 // AUDITORIA SEMANAL</div>
+          <h4>🛡️ FinOps Auditor</h4>
+          <p><code>finops_auditor.py</code> detecta arquivos &gt; 200KB e vigia janela</p>
+        </div>
+        <div class="pipe-step" onclick="inspect('git_push', this)">
+          <div class="step-n mono">STEP 04 // BACKUP GITHUB</div>
+          <h4>🚀 Sync &amp; Push 1-Click</h4>
+          <p><code>sync_and_push.ps1</code> espelha plugin + trava &gt;500KB + push silencioso</p>
+        </div>
+      </div>
+
+      <div class="stage-title mono" style="margin-top:18px;">
+        <span>SCRIPTS CENTRALIZADOS NO WORKSPACE</span>
+      </div>
+      <div class="card-grid" id="scripts-grid"></div>
+    </div>
+
+    <!-- TAB 4: GUARDRAILS & MODELOS -->
+    <div id="tab-guardrails" class="section">
+      <div class="stage-title mono">
+        <span>MATRIZ DE ROTEAMENTO DE MODELOS (CAPEX DE INFERÊNCIA)</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Camada</th><th>Quando Acionar</th><th>Pré-requisito Obrigatório</th></tr>
+        </thead>
+        <tbody>
+          <tr onclick="inspect('model_flash', this)">
+            <td><span class="pill green">Flash / Lite</span></td>
+            <td>Leitura em lote, resumo de fontes, classificação, checagem de logs</td>
+            <td>N/A — Porta de entrada padrão para triagem</td>
+          </tr>
+          <tr onclick="inspect('model_med', this)">
+            <td><span class="pill cyan">Medium (Padrão)</span></td>
+            <td>PRDs, código modular, specs, copy CRM/SEO, análise já agregada</td>
+            <td>Usar <code>edit_file</code> pontual + cache de tokens</td>
+          </tr>
+          <tr onclick="inspect('model_pro', this)">
+            <td><span class="pill gold">Pro / Argon / Neon</span></td>
+            <td>Síntese estratégica final, econometria, Red Team de alto CAPEX</td>
+            <td>Dados higienizados (&lt;5KB) + conversa limpa + pergunta fechada</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="stage-title mono" style="margin-top:22px;">
+        <span>GUARDRAILS FINOPS &amp; DEVSECOPS</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Regra</th><th>Escopo</th><th>Proteção</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>FinOps Dados &gt; 500KB</strong></td><td>Global</td><td>Proibido ler CSV/JSON bruto no prompt; usar Anaconda + DuckDB</td></tr>
+          <tr><td><strong>Secrets Guard</strong></td><td>DevSecOps</td><td><code>.env</code> no <code>.gitignore</code>; proibido imprimir chaves/tokens no chat</td></tr>
+          <tr><td><strong>Playwright CLI</strong></td><td>Browser QA</td><td>Execução via terminal (economiza ~90% vs. Playwright MCP)</td></tr>
+          <tr><td><strong>Evidência Real</strong></td><td>DevSecOps</td><td>Proibido assumir sucesso sem rodar comando e observar saída real</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INSPECTOR PANEL -->
+  <aside class="inspector">
+    <div class="insp-head">
+      <span class="badge mono" id="insp-badge">CEO // NÚCLEO CENTRAL</span>
+      <h2 id="insp-title">👑 GAIA</h2>
+    </div>
+    <div class="insp-block">
+      <label class="mono">O que faz &amp; Por que existe</label>
+      <p id="insp-desc">CEO virtual e Grande Orquestradora do Sistema Interno. Governa alocação de CAPEX/OPEX, unit economics (CAC, LTV, Margem), emissão de Go/No-Go e auditoria de FinOps de tokens.</p>
+    </div>
+    <div class="insp-block">
+      <label class="mono">Onde mexer (Caminho Exato)</label>
+      <div class="path-box mono" id="insp-path">C:\Users\user\.gemini\config\plugins\panteao-os\skills\agente-gaia\SKILL.md</div>
+    </div>
+    <div class="insp-block">
+      <label class="mono">Gatilhos &amp; Conexões</label>
+      <ul id="insp-list">
+        <li><code>[Orquestração]</code> Distribui demandas entre os 6 agentes</li>
+        <li><code>[FinOps]</code> Audita economia de tokens e scripts</li>
+        <li><code>[Fast Response]</code> Veredito executivo &lt; 100 palavras</li>
+        <li><code>[Reunião C-Level]</code> / <code>[Handover]</code> / <code>[Socrático]</code></li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const DATA = {
+  gaia: {
+    badge: "CEO // NÚCLEO CENTRAL",
+    title: "👑 GAIA",
+    desc: "CEO virtual e Grande Orquestradora do Sistema Interno. Governa alocação de CAPEX/OPEX, unit economics (CAC, LTV, Margem), emissão de Go/No-Go e auditoria de FinOps de tokens.",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-gaia\\SKILL.md",
+    list: ["[Orquestração] Distribui esteiras entre os 6 agentes", "[FinOps] Audita economia de tokens e scripts", "[Fast Response] Veredito < 100 palavras", "[Socrático], [Reunião C-Level], [Handover]"]
+  },
+  atena: {
+    badge: "PRODUTO // DISCOVERY LEAD",
+    title: "🦉 ATENA",
+    desc: "Braço operacional de produto. Conduz Discovery factual, Opportunity Solution Tree, modo [Plan] pré-projeto e gera PRDs sempre baseados na decisão mais recente.",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-atena\\SKILL.md",
+    list: ["Skills: opportunity-tree, desk-research, hypothesis-testing", "Skills: prd-generator, red-team-prd", "Regra: Última versão do protótipo sempre prevalece"]
+  },
+  dedalo: {
+    badge: "UX/UI // DESIGN SYSTEM",
+    title: "📐 DÉDALO",
+    desc: "Guardião do Design System AdTech OS, heurísticas de Nielsen, WCAG AA e UX Writing Mobile-First. Opera com cache local de tokens para evitar leituras caras no Figma MCP.",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-dedalo\\SKILL.md",
+    list: ["Skills: customer-journey-map, prototype-critique", "Viewports canônicos: 390x844 (Mobile), 1440x900 (Desktop)", "Zero design no escuro: exige dados de Apolo/Atena"]
+  },
+  hefesto: {
+    badge: "CTO // FULLSTACK PRINCIPAL",
+    title: "🔨 HEFESTO",
+    desc: "Lidera arquitetura 80/20, especificações pré-código (Spec-Driven), prototipagem rápida modular (<120 linhas) e deploy seguro no GitHub com script 1-click.",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-hefesto\\SKILL.md",
+    list: ["Skills: spec-driven, rapid-prototype, playwright-cli", "Modo [Plan] obrigatório antes de codar", "Push econômico via scripts/sync_and_push.ps1"]
+  },
+  atlas: {
+    badge: "DADOS // FINOPS GUARDIAN",
+    title: "🌍 ATLAS",
+    desc: "Centraliza processamento de dados em Python (Anaconda) + Parquet + DuckDB CLI para zerar leitura de planilhas brutas no prompt. Mantém radar proativo de automações.",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-atlas\\SKILL.md",
+    list: ["Scripts: data_engine.py, finops_auditor.py", "HubSpot: ingest_hubspot_export.py & hubspot_sync.py", "DuckDB local: C:\\Users\\user\\Documents\\Gemini agents\\tools\\duckdb.exe"]
+  },
+  apolo: {
+    badge: "BI // DATA SCIENCE",
+    title: "☀️ APOLO",
+    desc: "Une rigor matemático (cohorts, funis Mixpanel, significância A/B) à realidade do lojista PME. Corrige anomalias seccionais e respeita a suspensão de novos trackings.",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-apolo\\SKILL.md",
+    list: ["Skills: metrics-review, experimentation", "Estudos longos via Flash Lite (Map-Reduce) + DuckDB", "Proibido criar novos eventos de tracking até 2ª ordem"]
+  },
+  hermes: {
+    badge: "GROWTH // COPY & SEO",
+    title: "🪽 HERMES",
+    desc: "Copywriting antropológico sem cara de IA, réguas CRM/WhatsApp consultivas e SEO técnico. Aplica rigorosamente o Guardrail OOH Media Partner (proibido urgência apelativa).",
+    path: "C:\\Users\\user\\.gemini\\config\\plugins\\panteao-os\\skills\\agente-hermes\\SKILL.md",
+    list: ["Skills: stakeholder-update", "Padrão CRM: Vitrine no topo vs. Plain Text humano no fundo", "Ancoragem espacial e respeito à rotina do PME"]
+  },
+  hubspot_ingest: {
+    badge: "STEP 01 // INGESTÃO",
+    title: "📥 Export HubSpot / Raw",
+    desc: "Sem permissão de Private App, a extração semanal entra por exportação nativa (CSV/XLSX) ou hubspot_export_to_local_json em sessão isolada.",
+    path: "C:\\Users\\user\\Documents\\Orchestration\\Product OS\\data\\raw\\",
+    list: ["Custo de tokens na ingestão: ZERO", "Frequência sugerida: 1x por semana (segunda-feira)"]
+  },
+  parquet_duck: {
+    badge: "STEP 02 // ANACONDA + DUCKDB",
+    title: "🦆 Parquet & Snapshot",
+    desc: "Converte o export bruto em .parquet compactado e gera o weekly_snapshot.md (<30 linhas) para os agentes lerem nos outros 26 dias do mês.",
+    path: "C:\\Users\\user\\Documents\\Orchestration\\Product OS\\scripts\\ingest_hubspot_export.py",
+    list: ["Deduplicação automática por ID", "Output compacto em data/weekly_snapshot.md"]
+  },
+  finops_audit: {
+    badge: "STEP 03 // AUDITORIA",
+    title: "🛡️ FinOps Auditor",
+    desc: "Varre o workspace em busca de arquivos >200KB que podem saturar o contexto e reforça a higiene semanal de tokens.",
+    path: "C:\\Users\\user\\Documents\\Orchestration\\Product OS\\scripts\\finops_auditor.py",
+    list: ["Validado com Python do Anaconda (exit code 0)", "Previne leitura acidental de arquivos pesados no chat"]
+  },
+  git_push: {
+    badge: "STEP 04 // DEPLOY SEGURO",
+    title: "🚀 Sync & Push 1-Click",
+    desc: "Espelha o plugin panteao-os para o repositório Git, bloqueia arquivos >500KB fora do .gitignore e faz commit/push imprimindo só 3 linhas.",
+    path: "C:\\Users\\user\\Documents\\Orchestration\\Product OS\\scripts\\sync_and_push.ps1",
+    list: ["Economia de ~90% vs. comandos Git em múltiplos turnos", "Protege segredos via .gitignore"]
+  },
+  model_flash: {
+    badge: "CAMADA 1 // TRIAGEM",
+    title: "⚡ Flash / Flash Lite",
+    desc: "Ideal para Map-Reduce: ler 15 fontes de mercado em paralelo e devolver apenas 5 bullets factuais por fonte antes da análise final.",
+    path: "invoke_subagent(..., Model='flash_lite' | 'flash')",
+    list: ["Menor custo por token", "Nunca usar para decisão estratégica de alto CAPEX"]
+  },
+  model_med: {
+    badge: "CAMADA 2 // OPERAÇÃO",
+    title: "⚙️ Medium (Padrão)",
+    desc: "Motor diário do Panteão para PRDs, código modular, especificações e copy. Sempre combinado com edit_file cirúrgico.",
+    path: "Configuração padrão da sessão",
+    list: ["Equilíbrio ideal entre precisão e custo", "Rodar /compact ao passar de 15 turnos"]
+  },
+  model_pro: {
+    badge: "CAMADA 3 // ALTO RACIOCÍNIO",
+    title: "🧠 Pro / Argon / Neon",
+    desc: "Reservado apenas para decisões irreversíveis, Red Team de PRD e modelagem complexa — e só após pagar os 3 custos preparatórios (dados limpos <5KB, conversa limpa, pergunta fechada).",
+    path: "invoke_subagent(..., Model='pro')",
+    list: ["Alto custo por token e cota", "Proibido para ler arquivos brutos ou iterar CSS"]
+  }
+};
+
+const SKILLS = [
+  { id: "market-sizing", cat: "strat", label: "Estratégia", desc: "TAM, SAM, SOM Top-Down e Bottom-Up com fontes reais." },
+  { id: "prioritization-frameworks", cat: "strat", label: "Estratégia", desc: "RICE, ICE, MoSCoW, Valor vs. Esforço e Kano." },
+  { id: "pre-mortem", cat: "strat", label: "Estratégia", desc: "Simulação de falhas catastróficas antes do rollout." },
+  { id: "stakeholder-update", cat: "strat", label: "Estratégia", desc: "Briefings executivos modulados para C-Level, Dev e Vendas." },
+  { id: "opportunity-tree", cat: "disc", label: "Discovery", desc: "Árvore de Oportunidades e Soluções (Teresa Torres)." },
+  { id: "customer-journey-map", cat: "disc", label: "Discovery", desc: "Jornada ponta a ponta, dores, touchpoints e JTBD." },
+  { id: "desk-research", cat: "disc", label: "Discovery", desc: "Pesquisa em 3 pilares (Mercado, Concorrentes, Usuários)." },
+  { id: "hypothesis-testing", cat: "disc", label: "Discovery", desc: "Test Cards Strategyzer falseáveis pré-código." },
+  { id: "prd-generator", cat: "disc", label: "Discovery", desc: "PRDs formais com User Stories e Gherkin." },
+  { id: "red-team-prd", cat: "disc", label: "Discovery", desc: "Auditoria adversária rigorosa de escopo e edge cases." },
+  { id: "metrics-review", cat: "data", label: "Dados", desc: "Diagnóstico de funis, cohorts e corte de vaidade." },
+  { id: "experimentation", cat: "data", label: "Dados", desc: "Playbook A/B/n completo (VWO + Mixpanel + Notion)." },
+  { id: "spec-driven", cat: "eng", label: "Engenharia", desc: "Contratos de API, schemas e fluxos de erro pré-código." },
+  { id: "rapid-prototype", cat: "eng", label: "Engenharia", desc: "Protótipos React+Tailwind com travas FinOps e DS." },
+  { id: "prototype-critique", cat: "eng", label: "Engenharia", desc: "Avaliação heurística de Nielsen e usabilidade." },
+  { id: "playwright-cli", cat: "eng", label: "Engenharia", desc: "QA automatizado via terminal (-90% tokens vs. MCP)." }
+];
+
+const SCRIPTS = [
+  { id: "ingest_hubspot_export.py", cat: "fin", label: "Ingestão 0-Token", desc: "CSV/XLSX/JSON -> Parquet + weekly_snapshot.md." },
+  { id: "hubspot_sync.py", cat: "fin", label: "API Incremental", desc: "Sync delta por hs_lastmodifieddate (quando houver token)." },
+  { id: "data_engine.py", cat: "fin", label: "Sumarizador", desc: "Inspeção local de arquivos tabulares sem inchar prompt." },
+  { id: "finops_auditor.py", cat: "fin", label: "Auditoria Semanal", desc: "Monitora arquivos >200KB e higiene do workspace." },
+  { id: "orchestrator.py", cat: "strat", label: "Pipeline Gaia", desc: "Modelo de esteira intersetorial em 5 fases e gates." },
+  { id: "sync_and_push.ps1", cat: "fin", label: "Git FinOps", desc: "Espelha plugin, trava >500KB e faz push silencioso." }
+];
+
+function renderSkills(filter = 'all') {
+  const grid = document.getElementById('skills-grid');
+  grid.innerHTML = SKILLS.filter(s => filter === 'all' || s.cat === filter).map(s => `
+    <div class="card" onclick="inspectCustom('${s.id}', 'SKILL // ${s.label.toUpperCase()}', '${s.desc}', 'C:\\\\Users\\\\user\\\\.gemini\\\\config\\\\plugins\\\\panteao-os\\\\skills\\\\${s.id}\\\\SKILL.md', this)">
+      <div class="cat mono ${s.cat === 'strat' ? 'strat' : ''}">${s.label}</div>
+      <h4 class="mono">${s.id}</h4>
+      <p>${s.desc}</p>
+    </div>
+  `).join('');
+}
+
+function renderScripts() {
+  const grid = document.getElementById('scripts-grid');
+  grid.innerHTML = SCRIPTS.map(s => `
+    <div class="card" onclick="inspectCustom('${s.id}', 'SCRIPT // ${s.label.toUpperCase()}', '${s.desc}', 'C:\\\\Users\\\\user\\\\Documents\\\\Orchestration\\\\Product OS\\\\scripts\\\\${s.id}', this)">
+      <div class="cat mono ${s.cat === 'fin' ? 'fin' : 'strat'}">${s.label}</div>
+      <h4 class="mono">${s.id}</h4>
+      <p>${s.desc}</p>
+    </div>
+  `).join('');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+function filterSkills(cat, btn) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderSkills(cat);
+}
+
+function clearSelected() {
+  document.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+}
+
+function inspect(key, el) {
+  clearSelected();
+  if (el) el.classList.add('selected');
+  const d = DATA[key];
+  if (!d) return;
+  document.getElementById('insp-badge').textContent = d.badge;
+  document.getElementById('insp-title').textContent = d.title;
+  document.getElementById('insp-desc').textContent = d.desc;
+  document.getElementById('insp-path').textContent = d.path;
+  document.getElementById('insp-list').innerHTML = d.list.map(i => `<li>${i}</li>`).join('');
+}
+
+function inspectCustom(title, badge, desc, path, el) {
+  clearSelected();
+  if (el) el.classList.add('selected');
+  document.getElementById('insp-badge').textContent = badge;
+  document.getElementById('insp-title').textContent = title;
+  document.getElementById('insp-desc').textContent = desc;
+  document.getElementById('insp-path').textContent = path;
+  document.getElementById('insp-list').innerHTML = `<li>Carregamento Lazy: só consome tokens quando acionado.</li><li>Editável diretamente no caminho acima.</li>`;
+}
+
+renderSkills();
+renderScripts();
+</script>
+</body>
+</html>
